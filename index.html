@@ -1,0 +1,2489 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Aerolish</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Dark theme (default) */
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --bg-card: #0b1220;
+      --text-primary: #e6edf3;
+      --text-secondary: #7d8590;
+      --text-accent: #58a6ff;
+      --border-primary: #30363d;
+      --border-secondary: #21262d;
+      --accent-primary: #238636;
+      --accent-secondary: #f85149;
+    }
+    
+    [data-theme="light"] {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f6f8fa;
+      --bg-tertiary: #eaeef2;
+      --bg-card: #ffffff;
+      --text-primary: #1f2328;
+      --text-secondary: #656d76;
+      --text-accent: #0969da;
+      --border-primary: #d0d7de;
+      --border-secondary: #eaeef2;
+      --accent-primary: #1a7f37;
+      --accent-secondary: #d1242f;
+    }
+    
+    body { 
+      margin: 0; 
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif;
+      background: var(--bg-primary); 
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: 0.1px;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    
+    header { 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      padding: 20px 32px; 
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    .brand { 
+      font-size: 34px; 
+      font-weight: 800; 
+      color: var(--accent-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      pointer-events: none; /* let clicks pass through to inputs */
+    }
+    
+    .controls { 
+      display: flex; 
+      gap: 12px; 
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #controlsBar .controls { justify-content: center; }
+    
+    .theme-toggle {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-float { position: fixed; top: 12px; left: 12px; z-index: 4000; }
+    
+    .theme-toggle:hover {
+      background: var(--border-primary);
+    }
+    
+    input[type=text] { 
+      background: var(--bg-secondary); 
+      color: var(--text-primary); 
+      border: 1px solid var(--border-primary); 
+      border-radius: 12px; 
+      padding: 12px 18px; 
+      width: 520px;
+      max-width: 50vw;
+      font-size: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    
+    input[type=text]:focus {
+      outline: none;
+      border-color: var(--text-accent);
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.12), 0 6px 18px rgba(0,0,0,0.18);
+    }
+    
+    .chip { 
+      display: inline-flex;
+      align-items: center;
+      background: linear-gradient(180deg, var(--bg-tertiary), rgba(255,255,255,0.02)); 
+      border: 1px solid var(--border-primary); 
+      border-radius: 18px; 
+      padding: 7px 12px; 
+      margin-right: 8px; 
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    
+    .chip:hover {
+      background: var(--border-primary);
+    }
+    
+    .chip input[type=checkbox] {
+      margin-right: 6px;
+      accent-color: var(--accent-primary);
+    }
+    
+    .chip input[type=checkbox] {
+      margin-right: 6px;
+      accent-color: var(--accent-primary);
+    }
+    
+    button { 
+      background: linear-gradient(135deg, #1a7f37, #34d399); 
+      color: white; 
+      border: none; 
+      border-radius: 12px; 
+      padding: 12px 20px; 
+      font-weight: 700; 
+      cursor: pointer;
+      font-size: 14px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    }
+    
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px 32px;
+    }
+    
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 24px;
+      min-height: 600px;
+    }
+    
+    @media (max-width: 1400px) {
+      .main-content {
+        grid-template-columns: 1fr 350px;
+      }
+    }
+    
+    @media (max-width: 1200px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    /* Ensure proper sizing for grid items */
+    .main-content > .card:first-child {
+      min-width: 0; /* Prevents overflow */
+    }
+    
+    .main-content > .card:last-child {
+      min-width: 0; /* Prevents overflow */
+      min-height: 500px;
+    }
+    
+    .card { 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-primary); 
+      border-radius: 14px; 
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    }
+    
+    .summary-banner { 
+      padding: 24px; 
+      border-radius: 14px; 
+      margin: 18px 0; 
+      font-weight: 800; 
+      text-align: center;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+    
+    .summary-banner.go { 
+      background: linear-gradient(135deg, #dcfce7, #bbf7d0); 
+      color: #15803d; 
+      border: 1px solid #22c55e;
+    }
+    
+    .summary-banner.caution { 
+      background: linear-gradient(135deg, #fef3c7, #fde68a); 
+      color: #a16207; 
+      border: 1px solid #eab308;
+    }
+    
+    .summary-banner.no-go { 
+      background: linear-gradient(135deg, #fecaca, #fca5a5); 
+      color: #b91c1c; 
+      border: 1px solid #ef4444;
+    }
+    
+    .summary-banner.unknown { 
+      background: linear-gradient(135deg, #f3f4f6, #e5e7eb); 
+      color: #6b7280; 
+      border: 1px solid #9ca3af;
+    }
+    
+    [data-theme="light"] .summary-banner.go {
+      background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+      color: #15803d;
+    }
+    
+    [data-theme="light"] .summary-banner.caution {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      color: #a16207;
+    }
+    
+    [data-theme="light"] .summary-banner.no-go {
+      background: linear-gradient(135deg, #fecaca, #fca5a5);
+      color: #b91c1c;
+    }
+    
+    .conditions-grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+      gap: 12px;
+      margin: 16px 0;
+    }
+    
+    .condition-item { 
+      background: var(--bg-secondary); 
+      border: 1px solid var(--border-primary); 
+      border-radius: 8px; 
+      padding: 12px; 
+      text-align: center;
+    }
+    
+    .condition-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .condition-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 4px;
+    }
+    
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 24px 0 12px 0;
+      color: var(--text-primary);
+      letter-spacing: 0.2px;
+    }
+    
+    .hidden { display: none !important; }
+    
+    details {
+      margin: 8px 0;
+      border: 1px solid var(--border-primary);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    summary {
+      cursor: pointer;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      font-weight: 500;
+      color: var(--text-accent);
+      border-bottom: 1px solid var(--border-primary);
+    }
+    
+    details[open] summary {
+      border-bottom: 1px solid var(--border-primary);
+    }
+    
+    details .content {
+      padding: 16px;
+      background: var(--bg-card);
+    }
+    
+    pre {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: 8px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 8px 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    }
+    
+    #map { 
+      height: 400px; 
+      border-radius: 12px; 
+      border: 1px solid var(--border-primary);
+    }
+    
+    .map-controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    
+    .control-group {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    
+    .map-btn, .weather-btn, .animation-btn {
+      font-size: 11px;
+      padding: 6px 10px;
+      margin: 0;
+      border: 1px solid var(--border-primary);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+    }
+    .weather-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+    /* Marker styling */
+    .airport-marker { 
+      background: white; 
+      border: 2px solid var(--border-primary); 
+      color: var(--text-primary); 
+      border-radius: 12px; 
+      padding: 2px 6px; 
+      font-size: 11px; 
+      font-weight: 700; 
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .marker-clear { border-color: #22c55e; }
+    .marker-caution { border-color: #eab308; }
+    .marker-severe { border-color: #ef4444; }
+    
+    .map-btn:hover, .weather-btn:hover, .animation-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .map-btn.active {
+      background: var(--accent-primary) !important;
+      color: white !important;
+    }
+    
+    .weather-btn.active {
+      opacity: 1 !important;
+      box-shadow: 0 0 0 2px white, 0 0 0 4px var(--accent-primary);
+    }
+    
+    .animation-btn.playing {
+      animation: pulse 1s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    
+    .route-summary {
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+    
+    .route-banner {
+      display: inline-block;
+      background: var(--accent-primary);
+      color: white;
+      padding: 10px 14px;
+      border-radius: 22px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    
+    .product-focus {
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    /* Quick routes */
+    .quick-routes { margin-top: 8px; display:flex; gap:8px; flex-wrap: wrap; }
+    .chip-suggest { background: var(--bg-tertiary); border:1px solid var(--border-primary); border-radius:16px; padding:6px 10px; font-size:12px; cursor:pointer; }
+    .chip-suggest:hover { background: var(--border-primary); }
+
+    /* Loading bar under header */
+    .loading-bar { display:none; align-items:center; gap:10px; padding:10px 16px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-primary); }
+    .loading-bar.show { display:flex; }
+    .spinner { width:18px; height:18px; border:3px solid var(--border-primary); border-top-color: var(--accent-primary); border-radius:50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    /* Chatbot styles */
+    .chatbot-toggle {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, var(--accent-primary), #2ea043);
+      border: none;
+      border-radius: 50%;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      cursor: pointer;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: white;
+      transition: all 0.3s ease;
+    }
+    
+    .chatbot-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 25px rgba(0,0,0,0.3);
+    }
+    
+    .chatbot-panel {
+      position: fixed;
+      bottom: 90px;
+      right: 20px;
+      width: 350px;
+      height: 500px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-primary);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      z-index: 9998;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    
+    .chatbot-panel.show {
+      display: flex;
+    }
+    
+    .chatbot-header {
+      background: linear-gradient(135deg, var(--accent-primary), #2ea043);
+      color: white;
+      padding: 16px 20px;
+      font-weight: 600;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .chatbot-close {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: background 0.2s ease;
+    }
+    
+    .chatbot-close:hover {
+      background: rgba(255,255,255,0.2);
+    }
+    
+    .chatbot-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .chatbot-message {
+      padding: 12px 16px;
+      border-radius: 16px;
+      max-width: 85%;
+      word-wrap: break-word;
+      line-height: 1.4;
+      font-size: 14px;
+    }
+    
+    .chatbot-message.user {
+      background: var(--accent-primary);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 6px;
+    }
+    
+    .chatbot-message.bot {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      align-self: flex-start;
+      border-bottom-left-radius: 6px;
+      border: 1px solid var(--border-primary);
+    }
+    
+    .chatbot-message.bot strong {
+      color: var(--accent-primary);
+    }
+    
+    .chatbot-input-container {
+      padding: 16px;
+      border-top: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      display: flex;
+      gap: 8px;
+    }
+    
+    .chatbot-input {
+      flex: 1;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-primary);
+      border-radius: 20px;
+      padding: 10px 16px;
+      font-size: 14px;
+      outline: none;
+      resize: none;
+      min-height: 20px;
+      max-height: 80px;
+    }
+    
+    .chatbot-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px rgba(35, 134, 54, 0.1);
+    }
+    
+    .chatbot-send {
+      background: var(--accent-primary);
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.2s ease;
+    }
+    
+    .chatbot-send:hover {
+      background: #2ea043;
+      transform: scale(1.05);
+    }
+    
+    .chatbot-send:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .chatbot-typing {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-style: italic;
+    }
+    
+    .chatbot-typing.show {
+      display: flex;
+    }
+    
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+    }
+    
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--text-secondary);
+      border-radius: 50%;
+      animation: typing 1.4s infinite ease-in-out;
+    }
+    
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    
+    @keyframes typing {
+      0%, 60%, 100% { opacity: 0.3; }
+      30% { opacity: 1; }
+    }
+    
+    /* Mobile responsiveness for chatbot */
+    @media (max-width: 768px) {
+      .chatbot-panel {
+        width: calc(100vw - 20px);
+        right: 10px;
+        bottom: 80px;
+        height: 60vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>AEROLISH</span>
+    </div>
+  </header>
+
+  <!-- Loading bar below header -->
+  <div id="loadingBar" class="loading-bar">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-weight:600;">Analyzing…</div>
+  </div>
+
+  <div class="container">
+    <div id="controlsBar" class="card" style="margin-bottom: 16px;">
+      <div class="controls" style="justify-content:flex-start; gap:12px; flex-wrap:wrap;">
+        <input id="icaoInput" type="text" placeholder="Enter airport codes (e.g., KLAX, EGLL)"/>
+        <label class="chip"><input id="wantMetar" type="checkbox" checked>METAR</label>
+        <label class="chip"><input id="wantTaf" type="checkbox">TAF</label>
+        <label class="chip"><input id="wantPirep" type="checkbox">PIREP</label>
+        <label class="chip"><input id="wantNotam" type="checkbox">NOTAM</label>
+        <label class="chip"><input id="wantSigmet" type="checkbox">SIGMET</label>
+        <label class="chip"><input id="wantAirmet" type="checkbox">AIRMET</label>
+        <button id="analyzeBtn">Get Weather</button>
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+    <div class="main-content">
+      <div class="card">
+        <div id="routeBanner" class="route-banner hidden">Overall: —</div>
+        <div id="productFocus" class="product-focus"></div>
+
+        <div id="routeSummary" class="route-summary hidden">
+          <div class="section-title">Route Analysis</div>
+          <div id="routeSummaryText">Enter airport codes to begin analysis...</div>
+        </div>
+
+        <div id="singleSection" class="hidden">
+          <div id="overallSummary" class="summary-banner"></div>
+          
+          <div class="section-title">Current Conditions</div>
+          <div class="conditions-grid">
+            <div class="condition-item">
+              <div class="condition-label">Station</div>
+              <div class="condition-value" id="stationInfo">—</div>
+            </div>
+            <div class="condition-item">
+              <div class="condition-label">Time</div>
+              <div class="condition-value" id="timeInfo">—</div>
+            </div>
+            <div class="condition-item">
+              <div class="condition-label">Wind</div>
+              <div class="condition-value" id="windInfo">—</div>
+            </div>
+            <div class="condition-item">
+              <div class="condition-label">Visibility</div>
+              <div class="condition-value" id="visInfo">—</div>
+            </div>
+            <div class="condition-item">
+              <div class="condition-label">Clouds</div>
+              <div class="condition-value" id="cloudInfo">—</div>
+            </div>
+            <div class="condition-item">
+              <div class="condition-label">Temperature</div>
+              <div class="condition-value" id="tempInfo">—</div>
+            </div>
+            <div class="condition-item">
+              <div class="condition-label">Pressure</div>
+              <div class="condition-value" id="qnhInfo">—</div>
+            </div>
+            <div class="condition-item">
+              <div class="condition-label">Trend</div>
+              <div class="condition-value" id="trendInfo">—</div>
+            </div>
+          </div>
+          
+          <details>
+            <summary>Operational Analysis</summary>
+            <div class="content">
+              <div id="operationalTakeaway"></div>
+              <br>
+              <pre id="recommendationsDetailed"></pre>
+            </div>
+          </details>
+          
+          <details>
+            <summary>Data Type Summaries</summary>
+            <div class="content">
+              <div id="dataTypeDropdowns"></div>
+            </div>
+          </details>
+          
+          <details>
+            <summary>Detailed Analysis</summary>
+            <div class="content">
+              <details>
+                <summary>Field-by-field Decode</summary>
+                <div class="content"><pre id="decodeBox"></pre></div>
+              </details>
+              <details>
+                <summary>Operational Implications</summary>
+                <div class="content"><pre id="opsBox"></pre></div>
+              </details>
+              <details>
+                <summary>Numbers Summary</summary>
+                <div class="content"><pre id="numsBox"></pre></div>
+              </details>
+            </div>
+          </details>
+
+          <details>
+            <summary>Raw Data & Advisories</summary>
+            <div class="content">
+              <pre id="rawMetar"></pre>
+              <pre id="sigmetBox"></pre>
+              <pre id="airmetBox"></pre>
+            </div>
+          </details>
+        </div>
+
+        <div id="routeNodes" class="hidden">
+          <div class="section-title">Route Airports</div>
+          <div id="nodesGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="map-controls" style="margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px;">
+          <!-- Map Type Controls -->
+          <div class="control-group">
+            <button id="showSatellite" class="map-btn active" data-layer="satellite" style="background:var(--accent-primary); color:white;">🛰️ Satellite</button>
+            <button id="showStreet" class="map-btn" data-layer="street" style="background:var(--bg-secondary); color:var(--text-primary);">🗺️ Street</button>
+            <button id="showTerrain" class="map-btn" data-layer="terrain" style="background:var(--bg-secondary); color:var(--text-primary);">🏔️ Terrain</button>
+          </div>
+          
+          <!-- Weather Overlays -->
+          <div class="control-group" style="border-left: 1px solid var(--border-primary); padding-left: 8px;">
+            <button id="showRadar" class="weather-btn" data-layer="radar" style="background:#1e40af; color:white;">🌧️ Radar</button>
+            <button id="showTemp" class="weather-btn" data-layer="temperature" style="background:#dc2626; color:white;">🌡️ Temp</button>
+            <button id="showWind" class="weather-btn" data-layer="wind" style="background:#059669; color:white;">💨 Wind</button>
+            <button id="showClouds" class="weather-btn" data-layer="clouds" style="background:#6366f1; color:white;">☁️ Clouds</button>
+            <button id="showPressure" class="weather-btn" data-layer="pressure" style="background:#7c3aed; color:white;">📈 Pressure</button>
+          </div>
+          
+          <!-- Animation Controls -->
+          <div class="control-group" style="border-left: 1px solid var(--border-primary); padding-left: 8px;">
+            <button id="playAnimation" class="animation-btn" style="background:#16a34a; color:white;">▶️ Play</button>
+            <button id="animSpeed" class="animation-btn" data-speed="medium" style="background:var(--bg-secondary); color:var(--text-primary);">⚡ Medium</button>
+          </div>
+        </div>
+        <div id="map"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chatbot UI -->
+  <button id="chatbotToggle" class="chatbot-toggle" title="Chat with AeroBot">
+    🤖
+  </button>
+
+  <div id="chatbotPanel" class="chatbot-panel">
+    <div class="chatbot-header">
+      <div>
+        <span>🤖 AeroBot</span>
+        <div style="font-size: 12px; opacity: 0.9; font-weight: 400;">Aviation Weather Assistant</div>
+      </div>
+      <button id="chatbotClose" class="chatbot-close">×</button>
+    </div>
+    
+    <div id="chatbotMessages" class="chatbot-messages">
+      <div class="chatbot-message bot">
+        <strong>Welcome to AeroBot! ✈️</strong><br>
+        I'm your aviation weather assistant. I can help you with:<br>
+        • Current weather at any airport (mention ICAO codes)<br>
+        • Route weather analysis<br>
+        • <strong>Aviation weather education</strong> - ask me to explain weather concepts!<br><br>
+        Try asking: "Weather at KLAX" or "What does wind 270 degrees at 07kt mean?"
+      </div>
+    </div>
+    
+    <div id="chatbotTyping" class="chatbot-typing">
+      <span>AeroBot is typing</span>
+      <div class="typing-dots">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    </div>
+    
+    <div class="chatbot-input-container">
+      <textarea id="chatbotInput" class="chatbot-input" placeholder="Ask about weather conditions or aviation concepts..."></textarea>
+      <button id="chatbotSend" class="chatbot-send">➤</button>
+    </div>
+  </div>
+
+  <script>
+    const APIBASEURL = "/api";
+    const OPENWEATHER_API_KEY = 'your_api_key_here'; // Replace with actual key
+    let map, weatherLayers = {}, currentMapLayer = 'satellite', animationTimer = null, isAnimating = false;
+
+    // Theme toggle functionality
+    function initTheme() {
+      const theme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      updateThemeIcon(theme);
+    }
+    
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      updateThemeIcon(newTheme);
+    }
+    
+    function updateThemeIcon(theme) {
+      const icon = document.getElementById('themeIcon');
+      if (icon) {
+        icon.textContent = theme === 'dark' ? '🌞' : '🌙';
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      // Ensure Leaflet is available (fallback CDN if unpkg blocked)
+      (function ensureLeaflet(){
+        if (typeof L !== 'undefined') return;
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(css);
+        const js = document.createElement('script');
+        js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+        document.head.appendChild(js);
+      })();
+
+      // Make sure map container has height
+      const mapEl = document.getElementById('map');
+      if (mapEl && (!mapEl.style.height || parseInt(getComputedStyle(mapEl).height) < 100)) {
+        mapEl.style.minHeight = '400px';
+      }
+
+      initTheme();
+      
+      // Theme toggle
+      const themeBtn = document.getElementById('themeToggle');
+      if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+      
+      // Initialize chatbot immediately
+      initializeChatbot();
+
+      // Initialize enhanced weather map only after Leaflet is available
+      (function waitForLeaflet(attempts=0){
+        if (typeof L !== 'undefined') { try { initializeInteractiveMap(); setupMapControls(); } catch(e){ console.error(e); } return; }
+        if (attempts > 50) { console.warn('Leaflet failed to load'); return; }
+        setTimeout(()=>waitForLeaflet(attempts+1), 200);
+      })();
+
+      // Enter key triggers analysis
+      const input = document.getElementById('icaoInput');
+      input.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ document.getElementById('analyzeBtn').click(); }});
+
+      document.getElementById('analyzeBtn').addEventListener('click', async () => {
+        const codes = parseCodes(document.getElementById('icaoInput').value);
+        if (!codes.length) { showFeedback('Please enter at least one ICAO code'); return; }
+
+        const wantMetar = document.getElementById('wantMetar').checked;
+        const wantTaf = document.getElementById('wantTaf').checked;
+        const wantPirep = document.getElementById('wantPirep').checked;
+        const wantNotam = document.getElementById('wantNotam').checked;
+        const wantSig = document.getElementById('wantSigmet').checked;
+        const wantAir = document.getElementById('wantAirmet').checked;
+        
+        const params = [];
+        if (wantMetar) params.push('metar=true');
+        if (wantTaf) params.push('taf=true');
+        if (wantPirep) params.push('pirep=true');
+        if (wantNotam) params.push('notam=true');
+        if (wantSig) params.push('sigmet=true');
+        if (wantAir) params.push('airmet=true');
+        // Default to METAR if none chosen
+        if (params.length === 0) params.push('metar=true');
+        const q = params.length ? '?' + params.join('&') : '';
+
+        try {
+          showLoading(codes.length === 1 ? `Analyzing ${codes[0]}…` : `Analyzing route ${codes.join(' → ')}…`);
+          if (codes.length === 1) {
+            hide('routeBanner');
+            const data = await fetchJSON(`${APIBASEURL}/weather/${codes[0]}${q}`);
+            renderSingle(data, { metar: wantMetar, taf: wantTaf, pirep: wantPirep, notam: wantNotam, sigmet: wantSig, airmet: wantAir });
+            
+            if (data.weather?.station?.latitude && data.weather?.station?.longitude) {
+              const lat = data.weather.station.latitude;
+              const lng = data.weather.station.longitude;
+              map.setView([lat, lng], 8);
+              const sev = data.analysis?.severity || data.weather?.metar?.parsed?.severity;
+              const one = data.analysis?.category_word || severityToWord(sev);
+              addAirportMarker(lat, lng, data.icao || data.weather?.metar?.station_id || 'AP', data.weather.station.site || 'Airport', one, sev);
+            } else {
+              clearRouteMap();
+            }
+          } else {
+            show('routeBanner');
+            const data = await fetchJSON(`${APIBASEURL}/route?airports=${encodeURIComponent(codes.join(','))}${q.replace('?', '&')}`);
+            renderRoute(data, { metar: wantMetar, taf: wantTaf, pirep: wantPirep, notam: wantNotam, sigmet: wantSig, airmet: wantAir });
+            drawRouteMap(data.nodes);
+          }
+          showFeedback('✅ Analysis complete');
+        } catch (e) {
+          console.error(e);
+          showFeedback(`❌ Fetch failed: ${e.message || e}`);
+          } finally {
+          hideLoading();
+          // no recent list anymore
+        }
+      });
+    });
+
+    function parseCodes(s) { return s.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean); }
+    async function fetchJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.json(); }
+    function setText(id, text){ const el=document.getElementById(id); if(el) el.textContent=text; }
+    function show(id){ const el=document.getElementById(id); if(el) el.classList.remove('hidden'); }
+    function hide(id){ const el=document.getElementById(id); if(el) el.classList.add('hidden'); }
+
+    // Loading bar controls (below header)
+    function showLoading(text='Analyzing…'){
+      const bar = document.getElementById('loadingBar');
+      const tx = document.getElementById('loadingText');
+      if (tx) tx.textContent = text;
+      if (bar) bar.classList.add('show');
+    }
+    function hideLoading(){ const bar=document.getElementById('loadingBar'); if(bar) bar.classList.remove('show'); }
+
+    // Simple helper retained for compatibility
+    function isActive(id){ const el = document.getElementById(id); return !!(el && el.classList.contains('active')); }
+
+    // Data type toggle buttons
+    function setupDataTypeToggles(){
+      const ids = ['wantMetarBtn','wantTafBtn','wantPirepBtn','wantNotamBtn','wantSigmetBtn','wantAirmetBtn'];
+      ids.forEach(id=>{
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('click', (e)=>{ 
+          e.preventDefault();
+          el.classList.toggle('active'); 
+          el.setAttribute('aria-pressed', el.classList.contains('active') ? 'true' : 'false');
+        });
+      });
+    }
+    function isActive(id){ const el = document.getElementById(id); return !!(el && el.classList.contains('active')); }
+
+    // METAR parsing and analysis functions
+    function parseMetar(metarText) {
+      if (!metarText) return {};
+      
+      const parts = metarText.trim().split(/\s+/);
+      const result = { raw: metarText };
+      
+      // Extract basic components
+      result.station = parts[0] || '';
+      result.time = parts[1] || '';
+      
+      // Find wind, visibility, weather, clouds, temp, pressure
+      for (let i = 2; i < parts.length; i++) {
+        const part = parts[i];
+        
+        if (/^\d{5}KT$|^\d{3}\d{2}KT$/.test(part)) {
+          result.wind = part;
+        } else if (/^\d{4}$/.test(part) && !result.visibility) {
+          result.visibility = part;
+        } else if (/^(SCT|BKN|OVC|FEW)\d{3}$/.test(part)) {
+          result.clouds = result.clouds || [];
+          result.clouds.push(part);
+        } else if (/^M?\d{2}\/M?\d{2}$/.test(part)) {
+          result.temperature = part;
+        } else if (/^Q\d{4}$|^A\d{4}$/.test(part)) {
+          result.pressure = part;
+        } else if (/^(HZ|FG|BR|RA|SN|TS)$/.test(part)) {
+          result.weather = result.weather || [];
+          result.weather.push(part);
+        }
+      }
+      
+      return result;
+    }
+
+    function generateStationSummary(parsed, data) {
+      // Try to get data from multiple possible sources
+      const metar = data.weather?.metar || data.metar || {};
+      const station = metar.station_id || parsed.station || data.weather?.station?.icao || 'Unknown';
+      const stationName = data.weather?.station?.site || data.weather?.station?.name || metar.station?.name || '';
+      
+      // Use backend data first, then parsed data as fallback
+      const time = metar.observation_time || parseTime(parsed.time) || parseTime(metar.raw_text?.split(' ')[1]);
+      const wind = metar.wind_string || parseWind(parsed.wind) || parseWind(metar.raw_text?.match(/\d{5}KT|\d{6}KT/)?.[0]);
+      const vis = metar.visibility_statute_mi ? `${metar.visibility_statute_mi} SM` : parseVisibility(parsed.visibility, parsed.weather);
+      const clouds = metar.sky_condition ? formatBackendClouds(metar.sky_condition) : parseClouds(parsed.clouds);
+      const temp = metar.temp_c && metar.dewpoint_c ? `${metar.temp_c}°C / ${metar.dewpoint_c}°C` : parseTemperature(parsed.temperature);
+      const pressure = metar.altim_in_hg ? `${Math.round(metar.altim_in_hg * 33.86)} hPa (${metar.altim_in_hg} inHg)` : parsePressure(parsed.pressure);
+      const trend = 'NOSIG'; // Default
+      
+      return {
+        station: `${station}${stationName ? ' (' + stationName + ')' : ''}`,
+        time: time || 'Unknown',
+        wind: wind || 'Calm',
+        visibility: vis || 'Unknown',
+        clouds: clouds || 'Clear',
+        temperature: temp || 'Unknown',
+        pressure: pressure || 'Unknown',
+        trend
+      };
+    }
+    
+    function formatBackendClouds(skyCondition) {
+      if (!skyCondition || !Array.isArray(skyCondition)) return 'Clear';
+      return skyCondition.map(layer => {
+        const coverage = layer.sky_cover || 'Unknown';
+        const altitude = layer.cloud_base_ft_agl || 'Unknown';
+        return `${coverage} at ${altitude} ft`;
+      }).join(', ') || 'Clear';
+    }
+
+    function parseTime(timeStr) {
+      if (!timeStr) return 'Unknown';
+      const match = timeStr.match(/(\d{2})(\d{2})(\d{2})Z/);
+      if (!match) return timeStr;
+      const [, day, hour, min] = match;
+      return `${day}th, ${hour}${min} UTC`;
+    }
+
+    function parseWind(windStr) {
+      if (!windStr) return 'Calm';
+      const match = windStr.match(/(\d{3})(\d{2,3})KT/);
+      if (!match) return windStr;
+      const [, dir, speed] = match;
+      return `${dir}° at ${speed} kt`;
+    }
+
+    function parseVisibility(visStr, weather) {
+      if (!visStr) return 'Unknown';
+      const vis = parseInt(visStr);
+      const visKm = vis / 1000;
+      const visSM = (vis * 0.000621371).toFixed(2);
+      const weatherDesc = weather ? ` in ${weather.join(', ').replace('HZ', 'haze').replace('FG', 'fog').replace('BR', 'mist')}` : '';
+      return `${visKm} km (${visSM} SM)${weatherDesc}`;
+    }
+
+    function parseClouds(cloudsArray) {
+      if (!cloudsArray || !cloudsArray.length) return 'Clear';
+      return cloudsArray.map(cloud => {
+        const match = cloud.match(/(SCT|BKN|OVC|FEW)(\d{3})/);
+        if (!match) return cloud;
+        const [, type, alt] = match;
+        const altitude = parseInt(alt) * 100;
+        const typeMap = { SCT: 'Scattered', BKN: 'Broken', OVC: 'Overcast', FEW: 'Few' };
+        return `${typeMap[type]} at ${altitude.toLocaleString()} ft`;
+      }).join(', ');
+    }
+
+    function parseTemperature(tempStr) {
+      if (!tempStr) return 'Unknown';
+      const match = tempStr.match(/(M?\d{2})\/(M?\d{2})/);
+      if (!match) return tempStr;
+      let [, temp, dew] = match;
+      temp = temp.replace('M', '-');
+      dew = dew.replace('M', '-');
+      return `${temp}°C / ${dew}°C`;
+    }
+
+    function parsePressure(pressStr) {
+      if (!pressStr) return 'Unknown';
+      if (pressStr.startsWith('Q')) {
+        const hPa = parseInt(pressStr.substring(1));
+        const inHg = (hPa * 0.02953).toFixed(2);
+        return `${hPa} hPa (${inHg} inHg)`;
+      }
+      return pressStr;
+    }
+
+    function calculateDensityAltitude(tempC, pressureHPa, fieldElevation = 0) {
+      // Standard atmosphere calculations
+      const pressureAlt = (1013.25 - pressureHPa) * 27 + fieldElevation;
+      const standardTempC = 15 - (pressureAlt * 0.00198);
+      const densityAlt = pressureAlt + (120 * (tempC - standardTempC));
+      return Math.round(densityAlt);
+    }
+
+    function generateOperationalTakeaway(parsed, summary, data) {
+      const vis = parseInt(parsed.visibility) || 9999;
+      const visKm = vis / 1000;
+      const visSM = vis * 0.000621371;
+      
+      let takeaway = '';
+      
+      // Flight category assessment
+      const cloudBase = getLowestCloudBase(parsed.clouds);
+      if (visSM >= 5 && cloudBase >= 3000) {
+        takeaway += 'VFR conditions. ';
+      } else if (visSM >= 3 && cloudBase >= 1000) {
+        takeaway += 'MVFR (Marginal VFR) conditions. ';
+      } else if (visSM >= 1 && cloudBase >= 500) {
+        takeaway += 'IFR conditions. ';
+      } else {
+        takeaway += 'LIFR (Low IFR) conditions. ';
+      }
+      
+      // Weather impacts
+      if (parsed.weather && parsed.weather.includes('HZ')) {
+        takeaway += `Haze reduces visual contrast - expect degraded visual cues. `;
+      }
+      if (parsed.weather && parsed.weather.includes('TS')) {
+        takeaway += 'Thunderstorms present - avoid or use radar guidance. ';
+      }
+      
+      // Performance implications
+      const tempMatch = parsed.temperature?.match(/(\d{2})/);
+      const pressMatch = parsed.pressure?.match(/Q(\d{4})/);
+      if (tempMatch && pressMatch) {
+        const tempC = parseInt(tempMatch[1]);
+        const pressHPa = parseInt(pressMatch[1]);
+        const densityAlt = calculateDensityAltitude(tempC, pressHPa);
+        if (densityAlt > 1000) {
+          takeaway += `Density altitude ~${densityAlt.toLocaleString()} ft - expect reduced performance. `;
+        }
+      }
+      
+      return takeaway.trim();
+    }
+
+    function generateRecommendations(parsed, summary) {
+      const vis = parseInt(parsed.visibility) || 9999;
+      const visSM = vis * 0.000621371;
+      let rec = [];
+
+      // Baseline guidance always present
+      rec.push('Review alternates and reserve fuel.');
+
+      // Visibility and ceiling
+      if (visSM < 3) {
+        rec.push(`Low viz: ${(visSM).toFixed(1)} SM — plan instrument approach and brief missed approach.`);
+      } else if (visSM < 5) {
+        rec.push(`Marginal VFR: ${(visSM).toFixed(1)} SM — consider IFR and brief go-around.`);
+      }
+
+      // Winds/gusts from parsed.wind
+      const wind = parsed.wind;
+      if (wind) {
+        const m = wind.match(/(\d{3})(\d{2,3})KT/);
+        if (m) {
+          const spd = parseInt(m[2]);
+          if (spd >= 20) rec.push('Strong surface winds — expect turbulence/wind shear on departure/arrival.');
+        }
+      }
+
+      // Performance recommendations
+      const tempMatch = parsed.temperature?.match(/(\d{2})/);
+      const pressMatch = parsed.pressure?.match(/Q(\d{4})/);
+      if (tempMatch && pressMatch) {
+        const tempC = parseInt(tempMatch[1]);
+        const pressHPa = parseInt(pressMatch[1]);
+        const densityAlt = calculateDensityAltitude(tempC, pressHPa);
+        if (densityAlt > 2000) {
+          rec.push(`High density altitude ~${densityAlt.toLocaleString()} ft — expect longer takeoff roll and reduced climb rate.`);
+        }
+      }
+
+      // Weather-specific
+      if (parsed.weather?.includes('TS')) rec.push('Thunderstorms — avoid cells; use onboard radar; expect turbulence near CBs.');
+      if (parsed.weather?.includes('HZ')) rec.push('Haze — reduced visual contrast; use PAPI/VASI; consider IFR even in VMC.');
+
+      // Ensure at least 4 actionable lines
+      while (rec.length < 4) {
+        rec.push('Verify NOTAMs for runways/NAVAIDs and brief taxi routing.');
+        if (rec.length < 4) rec.push('Monitor updates/ATIS and brief crew on changes.');
+      }
+
+      // Unique order-preserving
+      const seen = new Set();
+      const uniq = [];
+      for (const r of rec) { if (!seen.has(r)) { seen.add(r); uniq.push(r); } }
+      return uniq.slice(0, 8).join('\n');
+    }
+
+    function getLowestCloudBase(clouds) {
+      if (!clouds || !clouds.length) return 10000;
+      let lowest = 10000;
+      clouds.forEach(cloud => {
+        const match = cloud.match(/(\d{3})/);
+        if (match) {
+          const alt = parseInt(match[1]) * 100;
+          if (alt < lowest) lowest = alt;
+        }
+      });
+      return lowest;
+    }
+
+    function generateAltitudeDistanceBrief(parsed, data) {
+      // Describe what's happening near the airport at different altitudes and distances.
+      // METAR is representative of conditions at the aerodrome — assume within ~5 NM unless SIGMET/AIRMET specify broader phenomena.
+      const lines = [];
+      const station = parsed.station || data?.weather?.metar?.station_id || 'the field';
+      const visM = parseInt(parsed.visibility) || null;
+      const visSM = visM ? (visM * 0.000621371) : null;
+      const clouds = parsed.clouds || [];
+
+      // Ground / pattern altitudes
+      const lowestBase = getLowestCloudBase(clouds);
+      const groundVis = visSM ? `${visSM.toFixed(1)} SM` : 'good';
+      lines.push(`Surface to 1,000 ft AGL (airport vicinity ~5 NM): Ground visibility ${groundVis}${parsed.weather?.includes('HZ') ? ' in haze' : ''}. ${lowestBase < 1500 ? `Ceiling influences pattern at ~${lowestBase.toLocaleString()} ft.` : 'No immediate ceiling constraints for pattern work.'}`);
+
+      // 3,000–8,000 ft (typical low-altitude airwork)
+      const layerDescriptions = (clouds || []).map(c => {
+        const m = c.match(/(FEW|SCT|BKN|OVC)(\d{3})/);
+        if (!m) return null;
+        const [, cov, h] = m;
+        const covDesc = { FEW: 'few', SCT: 'scattered', BKN: 'broken', OVC: 'overcast' }[cov] || cov;
+        const alt = parseInt(h) * 100;
+        return `${covDesc} clouds near ${alt.toLocaleString()} ft`;
+      }).filter(Boolean);
+      if (layerDescriptions.length) {
+        lines.push(`3,000–8,000 ft AGL: ${layerDescriptions.join(', ')}. Expect intermittent IMC if layers are broken/overcast.`);
+      } else {
+        lines.push(`3,000–8,000 ft AGL: No reported cloud layers — likely VMC above the field, subject to haze.`);
+      }
+
+      // Typical cruise bands and "dense clouds aloft but clear ground" note
+      const hasHighClouds = (clouds || []).some(c => {
+        const m = c.match(/(\d{3})$/); if (!m) return false; const alt = parseInt(m[1])*100; return alt >= 10000; // >= FL100-ish AGL proxy
+      });
+      if (hasHighClouds && visSM && visSM >= 3) {
+        lines.push(`10,000–FL200: Cloud layers reported aloft with clear ground visibility — anticipate cruising above or within layers depending on tops. Plan IFR if ceilings become BKN/OVC below cruise.`);
+      } else {
+        lines.push(`10,000–FL200: No specific high layers reported in METAR; check TAF/SIGMET/AIRMET for enroute and tops info.`);
+      }
+
+      // Product focus integration
+      const wantSig = document.getElementById('wantSigmet')?.checked;
+      const wantAir = document.getElementById('wantAirmet')?.checked;
+      if (wantSig || wantAir) {
+        const sigLines = [];
+        if (wantSig) {
+          const sigs = data?.sigmets || [];
+          sigLines.push(`SIGMETs: ${sigs.length ? `${sigs.length} active near route/area` : 'none nearby'}`);
+        }
+        if (wantAir) {
+          const airs = data?.airmets || [];
+          sigLines.push(`AIRMETs: ${airs.length ? `${airs.length} active near route/area` : 'none nearby'}`);
+        }
+        if (sigLines.length) lines.push(sigLines.join(' | '));
+      }
+
+      // Distance note (fallback)
+      lines.push('Distance note: METAR reflects conditions on the field; use TAF/SIGMET/AIRMET and radar/satellite for conditions beyond ~5–10 NM.');
+
+      return lines.join('\n');
+    }
+
+    function generateOverallWeatherSummary(data, parsed, dataTypes) {
+      let severity = 'go';
+      let summary = '';
+      
+      // Check various conditions for severity assessment
+      const vis = parseInt(parsed.visibility) || 9999;
+      const visSM = vis * 0.000621371;
+      const cloudBase = getLowestCloudBase(parsed.clouds || []);
+      const hasThunderstorms = parsed.weather?.includes('TS') || (data.analysis?.thunderstorms && data.analysis.thunderstorms.toLowerCase().includes('thunderstorm'));
+      const hasLowVis = visSM < 3;
+      const hasLowCeiling = cloudBase < 1000;
+      
+      // Check SIGMETs/PIREPs for additional hazards
+      const hasSevereWeather = (data.sigmets || []).some(s => s.raw_text && (s.raw_text.includes('SVR') || s.raw_text.includes('TURB')));
+      const hasTurbulenceReports = (data.pireps || []).some(p => (p.raw_text || p.report || '').toLowerCase().includes('turb'));
+      
+      // Determine severity with more nuanced thunderstorm assessment
+      if (hasSevereWeather) {
+        severity = 'no-go';
+        summary = '🌩️ Severe weather with high winds/hail - AVOID AREA';
+      } else if (hasThunderstorms && (hasLowVis || hasLowCeiling)) {
+        severity = 'no-go';
+        summary = '⚡ Thunderstorms with low visibility/ceiling - HIGH RISK';
+      } else if (hasThunderstorms) {
+        severity = 'caution';
+        summary = '⚡ Thunderstorms present - ASSESS AIRCRAFT CAPABILITY';
+      } else if (hasLowVis && hasLowCeiling) {
+        severity = 'no-go';
+        summary = '🌫️ Low visibility and ceiling - ABORT MISSION';
+      } else if (hasLowVis || hasLowCeiling || hasTurbulenceReports) {
+        severity = 'caution';
+        if (hasLowVis) summary = '⚠️ Low visibility conditions - EXERCISE CAUTION';
+        else if (hasLowCeiling) summary = '☁️ Low ceiling conditions - EXERCISE CAUTION';
+        else summary = '💨 Turbulence reported - EXERCISE CAUTION';
+      } else if (visSM >= 5 && cloudBase >= 3000) {
+        severity = 'go';
+        summary = '☀️ Clear skies and good visibility - CONDITIONS FAVORABLE';
+      } else {
+        severity = 'caution';
+        summary = '⛅ Marginal conditions - PROCEED WITH CAUTION';
+      }
+      
+      // Add brief condition details
+      const details = [];
+      if (visSM < 10) details.push(`Vis: ${visSM.toFixed(1)} SM`);
+      if (cloudBase < 10000) details.push(`Ceiling: ${cloudBase.toLocaleString()} ft`);
+      if (parsed.weather?.length) details.push(`Wx: ${parsed.weather.join(', ')}`);
+      
+      if (details.length) {
+        summary += ` (${details.join(', ')})`;
+      }
+      
+      return { severity, summary };
+    }
+
+    function generateDataTypeSummary(dataType, data, parsedCandidate) {
+      switch (dataType) {
+        case 'metar':
+          // Support both shapes: {weather:{metar:{raw_text}}} and {weather:{raw_text}}
+          const metarRaw = data.weather?.metar?.raw_text || data.weather?.raw_text || data.current_weather?.raw_text || '';
+          if (!metarRaw) return 'No current weather data available.';
+          // Re-tokenize from this METAR to avoid leaking another station's parse
+          const p = parseMetar(metarRaw);
+          const visVal = parseInt(p.visibility) || 9999;
+          const visSM = (visVal * 0.000621371).toFixed(1);
+          const wx = (p.weather && p.weather.length) ? p.weather.join(', ').toLowerCase().replace('hz','haze').replace('fg','fog').replace('br','mist') : 'clear';
+          return `Current conditions: ${visSM} SM visibility, ${wx}. ${visVal < 5000 ? 'Below VFR minimums - IFR required.' : 'Good for VFR flight.'}`;
+          
+        case 'taf':
+          const tafRaw = data.weather?.taf?.raw_text || data.forecast?.raw_text || '';
+          if (!tafRaw) return 'No forecast data available.';
+          return 'Weather forecast available with expected changes over next 24-30 hours.';
+          
+        case 'pirep':
+          const pireps = data.pireps || [];
+          if (!pireps.length) return 'No pilot reports from other aircraft.';
+          const issues = [];
+          if (pireps.some(p => (p.raw_text || p.report || '').toLowerCase().includes('turb'))) issues.push('turbulence');
+          if (pireps.some(p => (p.raw_text || p.report || '').toLowerCase().includes('ice'))) issues.push('icing');
+          return `${pireps.length} pilot reports available${issues.length ? ` mentioning ${issues.join(' and ')}` : ''}. Check details for altitudes.`;
+          
+        case 'notam':
+          const notams = data.notams || [];
+          if (!notams.length) return 'No airport or airspace restrictions.';
+          return `${notams.length} NOTAMs active - may affect runways, navigation aids, or airspace. Review before flight.`;
+          
+        case 'sigmet':
+          const sigmets = data.sigmets || [];
+          if (!sigmets.length) return 'No severe weather warnings active.';
+          return `${sigmets.length} SIGMETs active for severe weather conditions. Plan alternate routes.`;
+          
+        case 'airmet':
+          const airmets = data.airmets || [];
+          if (!airmets.length) return 'No moderate weather advisories.';
+          return `${airmets.length} AIRMETs active for conditions affecting light aircraft operations.`;
+          
+        default:
+          return 'No data available.';
+      }
+    }
+
+    function generateDetailedDecode(parsed, data) {
+      let decode = '';
+      const station = parsed.station || 'Unknown';
+      const stationName = data.weather?.station?.site || '';
+      
+      decode += `${station} — ${stationName || 'Unknown Airport'}\n`;
+      
+      if (parsed.time) {
+        const match = parsed.time.match(/(\d{2})(\d{2})(\d{2})Z/);
+        if (match) {
+          const [, day, hour, min] = match;
+          decode += `${parsed.time} — report time: ${day}th day at ${hour}${min} UTC\n`;
+        }
+      }
+      
+      if (parsed.wind) {
+        const match = parsed.wind.match(/(\d{3})(\d{2,3})KT/);
+        if (match) {
+          const [, dir, speed] = match;
+          const windDesc = speed <= 5 ? 'light' : speed <= 15 ? 'moderate' : 'strong';
+          decode += `${parsed.wind} — wind from ${dir}° at ${speed} kt (${windDesc} ${getWindDirection(parseInt(dir))} wind)\n`;
+        }
+      }
+      
+      if (parsed.visibility) {
+        const vis = parseInt(parsed.visibility);
+        const visKm = vis / 1000;
+        const visSM = (vis * 0.000621371).toFixed(2);
+        decode += `${parsed.visibility} — horizontal visibility ${vis.toLocaleString()} m = ${visKm} km ≈ ${visSM} statute miles\n`;
+      }
+      
+      if (parsed.weather) {
+        parsed.weather.forEach(wx => {
+          const wxDesc = getWeatherDescription(wx);
+          decode += `${wx} — ${wxDesc}\n`;
+        });
+      }
+      
+      if (parsed.clouds) {
+        parsed.clouds.forEach(cloud => {
+          const match = cloud.match(/(SCT|BKN|OVC|FEW)(\d{3})/);
+          if (match) {
+            const [, type, alt] = match;
+            const altitude = parseInt(alt) * 100;
+            const coverage = getCoverageDescription(type);
+            decode += `${cloud} — ${coverage} cloud layer at ${altitude.toLocaleString()} ft AGL (~${Math.round(altitude * 0.3048)} m)\n`;
+          }
+        });
+      }
+      
+      if (parsed.temperature) {
+        const match = parsed.temperature.match(/(M?\d{2})\/(M?\d{2})/);
+        if (match) {
+          let [, temp, dew] = match;
+          const tempC = parseInt(temp.replace('M', '-'));
+          const dewC = parseInt(dew.replace('M', '-'));
+          const dewDepression = tempC - dewC;
+          const rh = Math.round(100 * Math.exp((17.625 * dewC)/(243.04 + dewC)) / Math.exp((17.625 * tempC)/(243.04 + tempC)));
+          decode += `${parsed.temperature} — temperature ${temp.replace('M', '-')} °C, dewpoint ${dew.replace('M', '-')} °C. Dewpoint depression = ${dewDepression} °C; calculated relative humidity ≈ ${rh}%\n`;
+        }
+      }
+      
+      if (parsed.pressure) {
+        const match = parsed.pressure.match(/Q(\d{4})/);
+        if (match) {
+          const hPa = parseInt(match[1]);
+          const inHg = (hPa * 0.02953).toFixed(2);
+          const pressureDiff = hPa - 1013;
+          const pressureAlt = Math.round(pressureDiff * -27);
+          decode += `${parsed.pressure} — altimeter setting ${hPa} hPa (≈ ${inHg} inHg). ${pressureDiff >= 0 ? 'Above' : 'Below'} standard (1013 hPa). Pressure altitude at field ≈ ${pressureAlt >= 0 ? '+' : ''}${pressureAlt} ft\n`;
+        }
+      }
+      
+      decode += 'NOSIG — per METAR convention: no significant change expected in the next ~2 hours.';
+      
+      return decode;
+    }
+
+    function generateOperationalImplications(parsed, data) {
+      let ops = '';
+      const vis = parseInt(parsed.visibility) || 9999;
+      const visSM = vis * 0.000621371;
+      const cloudBase = getLowestCloudBase(parsed.clouds);
+      
+      // Flight category
+      ops += 'Flight category / minima: ';
+      if (visSM >= 5 && cloudBase >= 3000) {
+        ops += 'VFR - visual flight rules conditions.';
+      } else if (visSM >= 3 && cloudBase >= 1000) {
+        ops += `MVFR (marginal VFR) because visibility ≈ ${visSM.toFixed(1)} SM (<5 SM) and/or cloud base ${cloudBase.toLocaleString()} ft (between 1,000–3,000 ft). For airlines/IFR ops, this is perfectly flyable — for small-plane VFR ops, be cautious.`;
+      } else if (visSM >= 1 && cloudBase >= 500) {
+        ops += 'IFR conditions - instrument flight rules required.';
+      } else {
+        ops += 'LIFR (low IFR) conditions - challenging even for instrument flight.';
+      }
+      ops += '\n\n';
+      
+      // Approach/landing
+      ops += 'Approach/landing: ';
+      if (parsed.weather && parsed.weather.includes('HZ')) {
+        ops += 'Haze reduces visual contrast (runway environment may look "flat"). If planning visual approaches, build extra safety margins and brief go-around early. Use instruments if available.';
+      } else if (visSM < 5) {
+        ops += 'Reduced visibility may affect visual references. Consider instrument approaches even in VFR conditions.';
+      } else {
+        ops += 'Good visual conditions for approaches.';
+      }
+      ops += '\n\n';
+      
+      // Takeoff & climb
+      ops += 'Takeoff & climb: ';
+      const tempMatch = parsed.temperature?.match(/(\d{2})/);
+      const pressMatch = parsed.pressure?.match(/Q(\d{4})/);
+      if (tempMatch && pressMatch) {
+        const tempC = parseInt(tempMatch[1]);
+        const pressHPa = parseInt(pressMatch[1]);
+        const densityAlt = calculateDensityAltitude(tempC, pressHPa);
+        ops += `Density altitude ≈ ${densityAlt.toLocaleString()} ft. ${densityAlt > 2000 ? 'High density altitude' : 'Normal density altitude'} - ${densityAlt > 2000 ? 'expect reduced climb performance and longer takeoff roll' : 'minimal performance impact'}. Check POH/AFM performance tables.`;
+      } else {
+        ops += 'Performance calculations needed - check current conditions against aircraft performance charts.';
+      }
+      ops += '\n\n';
+      
+      // Weather evolution
+      ops += 'Weather evolution: ';
+      if (parsed.temperature) {
+        const tempMatch = parsed.temperature.match(/(\d{2})\/(\d{2})/);
+        if (tempMatch) {
+          const tempC = parseInt(tempMatch[1]);
+          const dewC = parseInt(tempMatch[2]);
+          const spread = tempC - dewC;
+          if (spread <= 3) {
+            ops += `Temperature/dewpoint spread of ${spread}°C indicates potential for fog/low cloud formation.`;
+          } else {
+            ops += `Temperature/dewpoint spread of ${spread}°C - fog formation unlikely in near term.`;
+          }
+        }
+      }
+      ops += ' NOSIG indicates no significant changes expected short term — check latest TAF/NOTAM/ATIS for trends.\n\n';
+      
+      // Pilot actions
+      ops += 'Pilot actions: ';
+      if (parsed.pressure) {
+        const match = parsed.pressure.match(/Q(\d{4})/);
+        if (match) {
+          ops += `Set altimeter to ${match[1]} hPa, `;
+        }
+      }
+      if (parsed.weather && parsed.weather.includes('HZ')) {
+        ops += 'brief for reduced visual contrast, ';
+      }
+      ops += 'plan conservative performance margins, monitor traffic/ATC for constraints.';
+      
+      return ops;
+    }
+
+    function generateNumbersSummary(parsed, data) {
+      let summary = '';
+      
+      if (parsed.visibility) {
+        const vis = parseInt(parsed.visibility);
+        const visKm = vis / 1000;
+        const visSM = (vis * 0.000621371).toFixed(2);
+        summary += `Visibility: ${vis.toLocaleString()} m / ${visSM} SM\n`;
+      }
+      
+      const cloudBase = getLowestCloudBase(parsed.clouds);
+      if (cloudBase < 10000) {
+        summary += `Cloud base: ${cloudBase.toLocaleString()} ft AGL / ${Math.round(cloudBase * 0.3048)} m\n`;
+      }
+      
+      if (parsed.temperature) {
+        const match = parsed.temperature.match(/(M?\d{2})\/(M?\d{2})/);
+        if (match) {
+          const tempC = parseInt(match[1].replace('M', '-'));
+          const dewC = parseInt(match[2].replace('M', '-'));
+          const rh = Math.round(100 * Math.exp((17.625 * dewC)/(243.04 + dewC)) / Math.exp((17.625 * tempC)/(243.04 + tempC)));
+          summary += `Relative humidity: ~${rh}%\n`;
+        }
+      }
+      
+      if (parsed.pressure) {
+        const match = parsed.pressure.match(/Q(\d{4})/);
+        if (match) {
+          const hPa = parseInt(match[1]);
+          const inHg = (hPa * 0.02953).toFixed(2);
+          summary += `QNH: ${hPa} hPa → ${inHg} inHg\n`;
+        }
+      }
+      
+      const tempMatch = parsed.temperature?.match(/(\d{2})/);
+      const pressMatch = parsed.pressure?.match(/Q(\d{4})/);
+      if (tempMatch && pressMatch) {
+        const tempC = parseInt(tempMatch[1]);
+        const pressHPa = parseInt(pressMatch[1]);
+        const densityAlt = calculateDensityAltitude(tempC, pressHPa);
+        summary += `Density altitude: ~${densityAlt.toLocaleString()} ft`;
+      }
+      
+      return summary;
+    }
+
+    function getWindDirection(degrees) {
+      const dirs = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+      return dirs[Math.round(degrees / 45) % 8];
+    }
+
+    function getWeatherDescription(code) {
+      const descriptions = {
+        'HZ': 'haze (reduced horizontal visibility due to aerosols/pollution/dust). Not fog — vertical visibility usually not affected, but visual cues are degraded.',
+        'FG': 'fog (visibility less than 1 km due to water droplets suspended in air)',
+        'BR': 'mist (visibility 1-5 km due to water droplets)',
+        'RA': 'rain',
+        'SN': 'snow',
+        'TS': 'thunderstorm'
+      };
+      return descriptions[code] || code;
+    }
+
+    function getCoverageDescription(code) {
+      const descriptions = {
+        'FEW': 'few (1-2 oktas coverage)',
+        'SCT': 'scattered (3-4 oktas coverage, not a ceiling by itself unless it becomes BKN/OVC)',
+        'BKN': 'broken (5-7 oktas coverage, constitutes a ceiling)',
+        'OVC': 'overcast (8 oktas coverage, complete ceiling)'
+      };
+      return descriptions[code] || code;
+    }
+
+    // Initialize the interactive map with all features
+    function initializeInteractiveMap() {
+      // Create map
+      map = L.map('map', {
+        center: [39.8, -98.5],
+        zoom: 4,
+        zoomControl: false
+      });
+      
+      // Track active overlay (exclusive)
+      window.activeWeatherOverlay = null;
+      
+      // Initialize base layers
+      const baseLayers = {
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '© Esri',
+          maxZoom: 18
+        }),
+        street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 19
+        }),
+        terrain: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '© Esri',
+          maxZoom: 18
+        })
+      };
+      
+      // Initialize weather layers
+      weatherLayers = {
+        radar: L.tileLayer('https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png', {
+          attribution: 'Radar © Iowa State',
+          opacity: 0.75,
+          maxZoom: 12,
+          zIndex: 500
+        }),
+        temperature: L.tileLayer(`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`, {
+          attribution: 'Temperature © OpenWeatherMap',
+          opacity: 0.8,
+          maxZoom: 12,
+          zIndex: 500
+        }),
+        wind: L.tileLayer(`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`, {
+          attribution: 'Wind © OpenWeatherMap',
+          opacity: 0.75,
+          maxZoom: 12,
+          zIndex: 500
+        }),
+        clouds: L.tileLayer(`https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`, {
+          attribution: 'Clouds © OpenWeatherMap',
+          opacity: 0.7,
+          maxZoom: 12,
+          zIndex: 500
+        }),
+        pressure: L.tileLayer(`https://tile.openweathermap.org/map/pressure_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`, {
+          attribution: 'Pressure © OpenWeatherMap',
+          opacity: 0.75,
+          maxZoom: 12,
+          zIndex: 500
+        })
+      };
+      
+      // Add default satellite layer
+      baseLayers.satellite.addTo(map);
+      
+      // Add custom zoom control
+      L.control.zoom({ position: 'topright' }).addTo(map);
+      
+      // Invalidate size shortly after init and on resize to ensure proper rendering
+      setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} }, 200);
+      window.addEventListener('resize', ()=>{ try{ map.invalidateSize(); }catch(e){} });
+
+      // Add coordinate display that updates on mouse move
+      const coordDisplay = L.control({ position: 'bottomright' });
+      coordDisplay.onAdd = function(map) {
+        const div = L.DomUtil.create('div', 'coord-display');
+        div.innerHTML = '<div style="background:var(--bg-card);border:1px solid var(--border-primary);border-radius:6px;padding:6px 10px;font-size:11px;color:var(--text-primary);min-width:140px;text-align:center;"><strong>📍</strong> <span id="coords">Move mouse over map</span></div>';
+        return div;
+      };
+      coordDisplay.addTo(map);
+      
+      // Update coordinates on mouse move
+      map.on('mousemove', function(e) {
+        const coords = document.getElementById('coords');
+        if (coords) {
+          coords.textContent = `${e.latlng.lat.toFixed(4)}°, ${e.latlng.lng.toFixed(4)}°`;
+        }
+      });
+      
+      // Click to add temporary marker
+      map.on('click', function(e) {
+        if (map.clickMarker) {
+          map.removeLayer(map.clickMarker);
+        }
+        map.clickMarker = L.circleMarker(e.latlng, {
+          radius: 8,
+          fillColor: '#ff6b00',
+          color: '#fff',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.8
+        }).addTo(map);
+        
+        map.clickMarker.bindPopup(`
+          <div style="text-align:center; min-width:180px;">
+            <strong>📍 Location</strong><br>
+            <code>${e.latlng.lat.toFixed(6)}°, ${e.latlng.lng.toFixed(6)}°</code><br>
+            <button onclick="map.setView([${e.latlng.lat}, ${e.latlng.lng}], 10)" style="margin-top:8px;padding:4px 8px;background:var(--accent-primary);color:white;border:none;border-radius:4px;cursor:pointer;">
+              🎯 Zoom Here
+            </button>
+          </div>
+        `).openPopup();
+        
+        // Remove marker after 15 seconds
+        setTimeout(() => {
+          if (map.clickMarker) {
+            map.removeLayer(map.clickMarker);
+            map.clickMarker = null;
+          }
+        }, 15000);
+      });
+    }
+    
+    // Setup all map control event listeners
+    function setupMapControls() {
+      // Base layer controls
+      document.getElementById('showSatellite').addEventListener('click', () => switchMapLayer('satellite'));
+      document.getElementById('showStreet').addEventListener('click', () => switchMapLayer('street'));
+      document.getElementById('showTerrain').addEventListener('click', () => switchMapLayer('terrain'));
+      
+      // Weather layer controls
+      document.getElementById('showRadar').addEventListener('click', () => toggleWeatherLayer('radar'));
+      document.getElementById('showTemp').addEventListener('click', () => toggleWeatherLayer('temperature'));
+      document.getElementById('showWind').addEventListener('click', () => toggleWeatherLayer('wind'));
+      document.getElementById('showClouds').addEventListener('click', () => toggleWeatherLayer('clouds'));
+      document.getElementById('showPressure').addEventListener('click', () => toggleWeatherLayer('pressure'));
+      
+      // Animation controls
+      document.getElementById('playAnimation').addEventListener('click', toggleAnimation);
+      document.getElementById('animSpeed').addEventListener('click', cycleAnimationSpeed);
+    }
+    
+    // Switch base map layer
+    function switchMapLayer(layerType) {
+      // Remove current layer
+      map.eachLayer(function(layer) {
+        if (layer._url && (layer._url.includes('arcgisonline') || layer._url.includes('openstreetmap'))) {
+          map.removeLayer(layer);
+        }
+      });
+      
+      // Add new layer
+      const layers = {
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '© Esri',
+          maxZoom: 18
+        }),
+        street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 19
+        }),
+        terrain: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '© Esri',
+          maxZoom: 18
+        })
+      };
+      
+      layers[layerType].addTo(map);
+      currentMapLayer = layerType;
+      
+      // Update button states
+      document.querySelectorAll('.map-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`show${layerType.charAt(0).toUpperCase() + layerType.slice(1)}`).classList.add('active');
+      
+      showFeedback(`🗺️ Switched to ${layerType} view`);
+    }
+    
+    // Toggle weather layer overlay (exclusive)
+    function toggleWeatherLayer(layerType) {
+      const layer = weatherLayers[layerType];
+      const button = document.querySelector(`[data-layer="${layerType}"]`);
+      if (!layer) { showFeedback(`⚠️ ${layerType} layer not available`); return; }
+
+      // If this layer is already active, turn it off and enable all buttons
+      if (window.activeWeatherOverlay === layerType) {
+        if (map.hasLayer(layer)) map.removeLayer(layer);
+        window.activeWeatherOverlay = null;
+        document.querySelectorAll('.weather-btn').forEach(b=>{ b.classList.remove('active'); b.disabled = false; });
+        showFeedback(`🚫 ${layerType} layer hidden`);
+        return;
+      }
+
+      // Remove currently active overlay
+      if (window.activeWeatherOverlay && weatherLayers[window.activeWeatherOverlay]) {
+        const prev = weatherLayers[window.activeWeatherOverlay];
+        if (map.hasLayer(prev)) map.removeLayer(prev);
+      }
+
+      // Add new overlay
+      layer.addTo(map);
+      window.activeWeatherOverlay = layerType;
+
+      // Update buttons: only active remains clickable
+      document.querySelectorAll('.weather-btn').forEach(b=>{
+        b.classList.remove('active');
+        b.disabled = true;
+      });
+      button.classList.add('active');
+      button.disabled = false;
+      showFeedback(`✨ ${layerType} layer activated`);
+    }
+    
+    // Toggle animation
+    function toggleAnimation() {
+      const button = document.getElementById('playAnimation');
+      
+      if (isAnimating) {
+        stopAnimation();
+        button.innerHTML = '▶️ Play';
+        button.classList.remove('playing');
+        showFeedback('⏸️ Animation stopped');
+      } else {
+        startAnimation();
+        button.innerHTML = '⏸️ Pause';
+        button.classList.add('playing');
+        showFeedback('▶️ Animation started');
+      }
+    }
+    
+    // Start weather animation
+    function startAnimation() {
+      isAnimating = true;
+      const speeds = { slow: 2000, medium: 1200, fast: 600 };
+      const currentSpeed = document.getElementById('animSpeed').getAttribute('data-speed');
+      
+      animationTimer = setInterval(() => {
+        // Cycle through active weather layers with visual effect
+        const activeLayers = document.querySelectorAll('.weather-btn.active');
+        activeLayers.forEach(btn => {
+          btn.style.opacity = '0.5';
+          setTimeout(() => { btn.style.opacity = '1'; }, 300);
+        });
+      }, speeds[currentSpeed]);
+    }
+    
+    // Stop weather animation
+    function stopAnimation() {
+      isAnimating = false;
+      if (animationTimer) {
+        clearInterval(animationTimer);
+        animationTimer = null;
+      }
+    }
+    
+    // Cycle animation speed
+    function cycleAnimationSpeed() {
+      const button = document.getElementById('animSpeed');
+      const speeds = ['slow', 'medium', 'fast'];
+      const icons = ['🐌', '⚡', '🚀'];
+      const labels = ['Slow', 'Medium', 'Fast'];
+      
+      const currentSpeed = button.getAttribute('data-speed');
+      const currentIndex = speeds.indexOf(currentSpeed);
+      const nextIndex = (currentIndex + 1) % speeds.length;
+      
+      button.setAttribute('data-speed', speeds[nextIndex]);
+      button.innerHTML = `${icons[nextIndex]} ${labels[nextIndex]}`;
+      
+      if (isAnimating) {
+        stopAnimation();
+        startAnimation();
+      }
+      
+      showFeedback(`⚙️ Speed: ${labels[nextIndex]}`);
+    }
+    
+    // Show feedback notification
+    function showFeedback(message) {
+      const feedback = document.createElement('div');
+      feedback.style.cssText = `
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, var(--accent-primary), #2ea043);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        z-index: 2000;
+        animation: slideIn 0.3s ease-out;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      `;
+      
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes slideIn {
+          from { transform: translateX(100%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      feedback.textContent = message;
+      map.getContainer().appendChild(feedback);
+      
+      setTimeout(() => {
+        feedback.style.animation = 'slideIn 0.3s ease-out reverse';
+        setTimeout(() => feedback.remove(), 300);
+      }, 2500);
+    }
+    
+    function clearRouteMap(){ 
+      // Reset map to default view and remove markers/lines
+      if (map) {
+        map.setView([39.8, -98.5], 4);
+        const toRemove = [];
+        map.eachLayer(layer => {
+          if (layer instanceof L.Marker || layer instanceof L.Polyline) {
+            toRemove.push(layer);
+          }
+        });
+        toRemove.forEach(l=>map.removeLayer(l));
+      }
+    }
+    
+    function severityToWord(sev){
+      const m = (sev||'').toUpperCase();
+      if (m==='SEVERE') return 'Severe';
+      if (m==='MODERATE') return 'Caution';
+      if (m==='CLEAR') return 'Clear';
+      return 'Unknown';
+    }
+    function severityToClass(sev){
+      const m = (sev||'').toUpperCase();
+      if (m==='SEVERE') return 'marker-severe';
+      if (m==='MODERATE') return 'marker-caution';
+      if (m==='CLEAR') return 'marker-clear';
+      return '';
+    }
+    function addAirportMarker(lat, lng, code, name, oneWord, sev){
+      const div = L.divIcon({
+        className: 'airport-marker '+severityToClass(sev),
+        html: `<span>${code}</span>`,
+        iconSize: [28, 20],
+        iconAnchor: [14, 10]
+      });
+      const marker = L.marker([lat, lng], { icon: div }).addTo(map);
+      marker.bindPopup(`<strong>${code}</strong><br>${name || ''}<br><em>${oneWord || ''}</em>`);
+      return marker;
+    }
+
+    function drawRouteMap(nodes){
+      if(!nodes || nodes.length<2 || !map) return;
+      
+      // Clear existing markers and lines
+      const toRemove = [];
+      map.eachLayer(layer => { if (layer instanceof L.Marker || layer instanceof L.Polyline) toRemove.push(layer); });
+      toRemove.forEach(l=>map.removeLayer(l));
+      
+      // Add markers for each airport, preserving order of input
+      const latlngs = [];
+      nodes.forEach(node => {
+        if (node.info && node.info.latitude && node.info.longitude) {
+          const lat = node.info.latitude;
+          const lng = node.info.longitude;
+          latlngs.push([lat, lng]);
+          const sev = node.analysis?.severity || node.current_weather?.parsed?.severity;
+          const one = node.analysis?.category_word || severityToWord(sev);
+          addAirportMarker(lat, lng, node.code, node.info.name, one, sev);
+        }
+      });
+      
+      // Draw route line in exactly the given order
+      if (latlngs.length > 1) {
+        L.polyline(latlngs, { color: '#22c55e', weight: 3 }).addTo(map);
+        map.fitBounds(L.latLngBounds(latlngs).pad(0.15));
+      }
+    }
+
+    document.addEventListener('click', e=>{
+      const t = e.target;
+      if(t.classList.contains('toggle')){
+        const id=t.getAttribute('data-target');
+        const box=document.getElementById(id);
+        if(!box) return;
+        const open=!box.classList.contains('hidden');
+        if(open){ box.classList.add('hidden'); t.textContent=t.textContent.replace('▼','▶'); }
+        else { box.classList.remove('hidden'); t.textContent=t.textContent.replace('▶','▼'); }
+      }
+    });
+
+    function renderSingle(data, dataTypes){
+      show('singleSection');
+      hide('routeNodes');
+
+      const a = data.analysis || {};
+      const metarText = data.weather?.metar?.raw_text || '';
+      const parsed = parseMetar(metarText);
+      const summary = generateStationSummary(parsed, data);
+      
+      // Generate and display overall weather summary
+      const weatherSummary = generateOverallWeatherSummary(data, parsed, dataTypes);
+      const summaryEl = document.getElementById('overallSummary');
+      if (summaryEl) {
+        summaryEl.textContent = weatherSummary.summary;
+        summaryEl.className = `summary-banner ${weatherSummary.severity}`;
+      }
+      
+      // Populate station summary grid
+      setText('stationInfo', summary.station);
+      setText('timeInfo', summary.time);
+      setText('windInfo', summary.wind);
+      setText('visInfo', summary.visibility);
+      setText('cloudInfo', summary.clouds);
+      setText('tempInfo', summary.temperature);
+      setText('qnhInfo', summary.pressure);
+      setText('trendInfo', summary.trend);
+      
+      // Use backend AI analysis if available, fallback to client-side
+      const operationalTakeaway = a.operational_takeaway || generateOperationalTakeaway(parsed, summary, data);
+      const recommendations = a.recommendations_detailed || generateRecommendations(parsed, summary);
+      const altBrief = a.altitude_distance_brief || generateAltitudeDistanceBrief(parsed, data);
+      
+      setText('operationalTakeaway', operationalTakeaway);
+      setText('recommendationsDetailed', recommendations);
+      setText('altBrief', altBrief);
+      
+      // Use backend detailed analysis if available, fallback to client-side
+      const detailedDecode = a.details?.field_decode || generateDetailedDecode(parsed, data);
+      const operationalImplications = a.details?.operational_implications || generateOperationalImplications(parsed, data);
+      const numbersSummary = a.details?.numbers_summary || generateNumbersSummary(parsed, data);
+      
+      setText('decodeBox', detailedDecode);
+      setText('opsBox', operationalImplications);
+      setText('numsBox', numbersSummary);
+      
+      // Generate data type summaries
+      const dataTypeContainer = document.getElementById('dataTypeDropdowns');
+      if (dataTypeContainer) {
+        dataTypeContainer.innerHTML = '';
+        const activeDataTypes = [];
+        if (dataTypes.metar) activeDataTypes.push('metar');
+        if (dataTypes.taf) activeDataTypes.push('taf');
+        if (dataTypes.pirep) activeDataTypes.push('pirep');
+        if (dataTypes.notam) activeDataTypes.push('notam');
+        if (dataTypes.sigmet) activeDataTypes.push('sigmet');
+        if (dataTypes.airmet) activeDataTypes.push('airmet');
+        
+        if (activeDataTypes.length > 0) {
+          activeDataTypes.forEach(type => {
+            const typeLabel = type.toUpperCase();
+            const typeSummary = generateDataTypeSummary(type, data, parsed);
+            
+            const dropdown = document.createElement('details');
+            dropdown.className = 'data-type-dropdown';
+            dropdown.innerHTML = `
+              <summary style="color:var(--text-accent); font-weight:500; cursor:pointer;">${typeLabel} Summary</summary>
+              <div class="data-type-summary">${typeSummary}</div>
+            `;
+            dataTypeContainer.appendChild(dropdown);
+          });
+        }
+      }
+
+      // Raw data sections - ensure we always show available raw data
+      const rawSections = [];
+      if (metarText) rawSections.push(`METAR: ${metarText}`);
+      if (data.weather?.taf?.raw_text) rawSections.push(`\nTAF: ${data.weather.taf.raw_text}`);
+      setText('rawMetar', rawSections.join('\n') || 'No raw weather data received from API.');
+      
+      // Legacy AI sections
+      const ai = [
+        a.thunderstorms || "",
+        a.clouds || "",
+        a.visibility || "", 
+        a.winds || "",
+        a.precipitation || ""
+      ].filter(Boolean).join('\n');
+      setText('aiSections', ai || 'No legacy AI analysis available.');
+
+      // Handle all data types
+      const hasAnyAdvisories = dataTypes.pirep || dataTypes.notam || dataTypes.sigmet || dataTypes.airmet;
+      if (hasAnyAdvisories) {
+        show('advisoriesSingle');
+        
+        const advisoryContent = [];
+        
+        if (dataTypes.pirep) {
+          const pirepText = (data.pireps||[]).map(x=>x.raw_text||x.report).join('\n\n') || 'No PIREPs found.';
+          advisoryContent.push(`PIREPs:\n${pirepText}`);
+        }
+        
+        if (dataTypes.notam) {
+          const notamText = (data.notams||[]).map(x=>x.raw_text||x.notice).join('\n\n') || 'No NOTAMs found.';
+          advisoryContent.push(`NOTAMs:\n${notamText}`);
+        }
+        
+        if (dataTypes.sigmet) {
+          const sigmetText = (data.sigmets||[]).map(x=>x.raw_text).join('\n\n') || 'No SIGMETs found.';
+          advisoryContent.push(`SIGMETs:\n${sigmetText}`);
+        }
+        
+        if (dataTypes.airmet) {
+          const airmetText = (data.airmets||[]).map(x=>x.raw_text).join('\n\n') || 'No AIRMETs found.';
+          advisoryContent.push(`AIRMETs:\n${airmetText}`);
+        }
+        
+        // Show content in separate boxes or combined
+        if (advisoryContent.length === 1) {
+          document.getElementById('sigmetBox').textContent = advisoryContent[0];
+          document.getElementById('airmetBox').textContent = '';
+        } else {
+          document.getElementById('sigmetBox').textContent = advisoryContent.slice(0, Math.ceil(advisoryContent.length/2)).join('\n\n\n');
+          document.getElementById('airmetBox').textContent = advisoryContent.slice(Math.ceil(advisoryContent.length/2)).join('\n\n\n');
+        }
+        
+        // Product focus
+        const activeTypes = [];
+        if (dataTypes.metar) activeTypes.push('METAR');
+        if (dataTypes.taf) activeTypes.push('TAF');
+        if (dataTypes.pirep) activeTypes.push('PIREP');
+        if (dataTypes.notam) activeTypes.push('NOTAM');
+        if (dataTypes.sigmet) activeTypes.push('SIGMET');
+        if (dataTypes.airmet) activeTypes.push('AIRMET');
+        setText('productFocus', activeTypes.length ? `Viewing: ${activeTypes.join(' + ')}` : '');
+      } else {
+        hide('advisoriesSingle');
+        const activeTypes = [];
+        if (dataTypes.metar) activeTypes.push('METAR');
+        if (dataTypes.taf) activeTypes.push('TAF');
+        setText('productFocus', activeTypes.length ? `Viewing: ${activeTypes.join(' + ')}` : '');
+      }
+    }
+
+    function renderRoute(data, dataTypes){
+      hide('singleSection');
+      show('routeNodes');
+      
+      console.log('Route data received:', data); // Debug log
+
+      setText('routeBanner', `Overall: ${data.overallseverity || data.overall_severity || 'Unknown'}`);
+      
+      // Update product focus based on selected data types
+      const activeTypes = [];
+      if (dataTypes.metar) activeTypes.push('METAR');
+      if (dataTypes.taf) activeTypes.push('TAF');
+      if (dataTypes.pirep) activeTypes.push('PIREP');
+      if (dataTypes.notam) activeTypes.push('NOTAM');
+      if (dataTypes.sigmet) activeTypes.push('SIGMET');
+      if (dataTypes.airmet) activeTypes.push('AIRMET');
+      setText('productFocus', activeTypes.length ? `Viewing: ${activeTypes.join(' + ')}` : '');
+      
+      show('routeSummary');
+      // Handle route analysis - now properly a string from backend
+      const analysisText = data.analysis || 'Route analysis pending...';
+      setText('routeSummaryText', analysisText);
+
+      const grid = document.getElementById('nodesGrid');
+      grid.innerHTML = "";
+      (data.nodes || []).forEach(n=>{
+      // Generate enhanced analysis for this node
+        const metarText = n.weather?.metar?.raw_text || n.current_weather?.raw_text || '';
+        const parsed = parseMetar(metarText);
+        const nodeData = { weather: n.weather || n.current_weather, current_weather: n.current_weather, forecast: n.forecast, sigmets: n.sigmets, airmets: n.airmets, notams: n.notams, pireps: n.pireps };
+        const summary = generateStationSummary(parsed, nodeData);
+        const operationalTakeaway = n.analysis?.operational_takeaway || generateOperationalTakeaway(parsed, summary, nodeData);
+        const recommendations = n.analysis?.recommendations_detailed || generateRecommendations(parsed, summary);
+        const detailedDecode = n.analysis?.details?.field_decode || generateDetailedDecode(parsed, nodeData);
+        const operationalImplications = n.analysis?.details?.operational_implications || generateOperationalImplications(parsed, nodeData);
+        const numbersSummary = n.analysis?.details?.numbers_summary || generateNumbersSummary(parsed, nodeData);
+        
+        // Generate weather summary for this airport
+        const airportData = { 
+          weather: n.weather || n.current_weather, 
+          sigmets: n.sigmets || [], 
+          airmets: n.airmets || [], 
+          pireps: n.pireps || [], 
+          notams: n.notams || [], 
+          analysis: n.analysis 
+        };
+        const routeWeatherSummary = generateOverallWeatherSummary(airportData, parsed, dataTypes);
+        
+        const el = document.createElement('div');
+        el.className = "card";
+        el.innerHTML = `
+          <div class="small"><b>${n.code}</b> — ${n.info.name}</div>
+          <div class="summary-banner ${routeWeatherSummary.severity}" style="margin:8px 0; padding:8px; font-size:12px;">${routeWeatherSummary.summary}</div>
+          <div class="small">Severity: ${n.analysis?.severity || 'Unknown'}</div>
+          <div class="small">Summary: ${n.analysis?.conciseanalysis || 'Analysis unavailable'}</div>
+          
+          <details style="margin-top:8px;">
+            <summary>Station Summary</summary>
+            <div class="summary-grid" style="grid-template-columns: 1fr; gap:4px; margin:8px 0;">
+              <div><strong>Station:</strong> ${summary.station}</div>
+              <div><strong>Time:</strong> ${summary.time}</div>
+              <div><strong>Wind:</strong> ${summary.wind}</div>
+              <div><strong>Visibility:</strong> ${summary.visibility}</div>
+              <div><strong>Clouds:</strong> ${summary.clouds}</div>
+              <div><strong>Temp/Dew:</strong> ${summary.temperature}</div>
+              <div><strong>QNH:</strong> ${summary.pressure}</div>
+              <div><strong>Trend:</strong> ${summary.trend}</div>
+            </div>
+          </details>
+          
+          <details>
+            <summary>Operational Takeaway</summary>
+            <pre>${operationalTakeaway}</pre>
+          </details>
+          
+          <details>
+            <summary>Recommendations</summary>
+            <pre>${recommendations}</pre>
+          </details>
+          
+          <details>
+            <summary>Altitude & Distance</summary>
+            <pre>${generateAltitudeDistanceBrief(parsed, { weather: n.weather, sigmets: n.sigmets, airmets: n.airmets })}</pre>
+          </details>
+          
+          <details>
+            <summary>Detailed Analysis</summary>
+            <details><summary>Detailed decode (field-by-field)</summary><pre>${detailedDecode}</pre></details>
+            <details><summary>Operational implications (what actually matters)</summary><pre>${operationalImplications}</pre></details>
+            <details><summary>Numbers summary (rounded)</summary><pre>${numbersSummary}</pre></details>
+          </details>
+          
+          <details>
+            <summary>Data Type Summaries</summary>
+            <div class="content">
+              ${(() => {
+                const nodeData = { weather: n.weather || n.current_weather, current_weather: n.current_weather, forecast: n.forecast, pireps: n.pireps, notams: n.notams, sigmets: n.sigmets, airmets: n.airmets };
+                const summaries = [];
+                if (dataTypes.metar) summaries.push(`<strong>METAR:</strong> ${generateDataTypeSummary('metar', nodeData, parsed)}`);
+                if (dataTypes.taf) summaries.push(`<strong>TAF:</strong> ${generateDataTypeSummary('taf', nodeData, parsed)}`);
+                if (dataTypes.pirep) summaries.push(`<strong>PIREP:</strong> ${generateDataTypeSummary('pirep', nodeData, parsed)}`);
+                if (dataTypes.notam) summaries.push(`<strong>NOTAM:</strong> ${generateDataTypeSummary('notam', nodeData, parsed)}`);
+                if (dataTypes.sigmet) summaries.push(`<strong>SIGMET:</strong> ${generateDataTypeSummary('sigmet', nodeData, parsed)}`);
+                if (dataTypes.airmet) summaries.push(`<strong>AIRMET:</strong> ${generateDataTypeSummary('airmet', nodeData, parsed)}`);
+                return summaries.map(s => `<div style="margin:8px 0; padding:8px; background:var(--bg-secondary); border-radius:6px;">${s}</div>`).join('') || '<div>No data summaries available</div>';
+              })()} 
+            </div>
+          </details>
+          
+          <details>
+            <summary>Raw Weather Data</summary>
+            <div class="content">
+              ${(() => {
+                const rawSections = [];
+                if (metarText) rawSections.push(`<div><strong>METAR:</strong></div><pre style="font-size:11px; background:var(--bg-secondary); padding:8px; border-radius:4px; margin:4px 0;">${metarText}</pre>`);
+                const tafText = n.weather?.taf?.raw_text || n.forecast?.raw_text;
+                if (tafText) rawSections.push(`<div><strong>TAF:</strong></div><pre style="font-size:11px; background:var(--bg-secondary); padding:8px; border-radius:4px; margin:4px 0;">${tafText}</pre>`);
+                return rawSections.join('') || '<div>No raw weather data available for this airport</div>';
+              })()} 
+            </div>
+          </details>
+          
+          ${(() => {
+            const advisories = [];
+            if (dataTypes.pirep && n.pireps && n.pireps.length) {
+              advisories.push(`<details><summary>PIREPs (${n.pireps.length})</summary><pre>${n.pireps.map(x=>x.raw_text||x.report).join('\n\n')}</pre></details>`);
+            }
+            if (dataTypes.notam && n.notams && n.notams.length) {
+              advisories.push(`<details><summary>NOTAMs (${n.notams.length})</summary><pre>${n.notams.map(x=>x.raw_text||x.notice).join('\n\n')}</pre></details>`);
+            }
+            if (dataTypes.sigmet && n.sigmets && n.sigmets.length) {
+              advisories.push(`<details><summary>SIGMETs (${n.sigmets.length})</summary><pre>${n.sigmets.map(x=>x.raw_text).join('\n\n')}</pre></details>`);
+            }
+            if (dataTypes.airmet && n.airmets && n.airmets.length) {
+              advisories.push(`<details><summary>AIRMETs (${n.airmets.length})</summary><pre>${n.airmets.map(x=>x.raw_text).join('\n\n')}</pre></details>`);
+            }
+            return advisories.join('');
+          })()}
+        `;
+        grid.appendChild(el);
+      });
+    }
+
+    // Chatbot functionality
+    let chatbotOpen = false;
+
+    // Initialize chatbot
+    function initializeChatbot() {
+      const chatbotToggle = document.getElementById('chatbotToggle');
+      const chatbotClose = document.getElementById('chatbotClose');
+      const chatbotInput = document.getElementById('chatbotInput');
+      const chatbotSend = document.getElementById('chatbotSend');
+
+      if (!chatbotToggle) {
+        console.log('Chatbot elements not found');
+        return;
+      }
+
+      // Toggle chatbot panel
+      chatbotToggle.addEventListener('click', toggleChatbot);
+      chatbotClose.addEventListener('click', toggleChatbot);
+
+      // Send message handlers
+      chatbotSend.addEventListener('click', sendMessage);
+      chatbotInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      // Auto-resize input
+      chatbotInput.addEventListener('input', () => {
+        chatbotInput.style.height = 'auto';
+        chatbotInput.style.height = Math.min(chatbotInput.scrollHeight, 80) + 'px';
+      });
+      
+      console.log('🤖 AeroBot initialized and ready!');
+    }
+
+    // Chatbot will be initialized from main DOMContentLoaded event
+
+    function toggleChatbot() {
+      const chatbotPanel = document.getElementById('chatbotPanel');
+      const chatbotToggle = document.getElementById('chatbotToggle');
+      
+      chatbotOpen = !chatbotOpen;
+      
+      if (chatbotOpen) {
+        chatbotPanel.classList.add('show');
+        chatbotToggle.style.transform = 'scale(0.9)';
+        
+        // Focus input when opened
+        setTimeout(() => {
+          document.getElementById('chatbotInput').focus();
+        }, 100);
+      } else {
+        chatbotPanel.classList.remove('show');
+        chatbotToggle.style.transform = 'scale(1)';
+      }
+    }
+
+    function addChatMessage(message, isUser = false) {
+      const chatbotMessages = document.getElementById('chatbotMessages');
+      const messageEl = document.createElement('div');
+      messageEl.className = `chatbot-message ${isUser ? 'user' : 'bot'}`;
+      
+      // Convert markdown-like formatting
+      const formattedMessage = message
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>')
+        .replace(/\u2022/g, '•'); // Ensure bullet points display correctly
+      
+      messageEl.innerHTML = formattedMessage;
+      chatbotMessages.appendChild(messageEl);
+      
+      // Scroll to bottom
+      chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+    }
+
+    function showTyping() {
+      const chatbotTyping = document.getElementById('chatbotTyping');
+      chatbotTyping.classList.add('show');
+      
+      // Scroll to show typing indicator
+      const chatbotMessages = document.getElementById('chatbotMessages');
+      setTimeout(() => {
+        chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+      }, 100);
+    }
+
+    function hideTyping() {
+      const chatbotTyping = document.getElementById('chatbotTyping');
+      chatbotTyping.classList.remove('show');
+    }
+
+    async function sendMessage() {
+      const chatbotInput = document.getElementById('chatbotInput');
+      const chatbotSend = document.getElementById('chatbotSend');
+      const message = chatbotInput.value.trim();
+      
+      if (!message) return;
+      
+      // Add user message
+      addChatMessage(message, true);
+      
+      // Clear input and reset height
+      chatbotInput.value = '';
+      chatbotInput.style.height = 'auto';
+      
+      // Disable send button and show typing
+      chatbotSend.disabled = true;
+      showTyping();
+      
+      try {
+        // Send to backend
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ message })
+        });
+        
+        const data = await response.json();
+        
+        hideTyping();
+        
+        if (response.ok) {
+          addChatMessage(data.response);
+        } else {
+          addChatMessage('Sorry, I encountered an error. Please try again.', false);
+        }
+        
+      } catch (error) {
+        hideTyping();
+        console.error('Chat error:', error);
+        addChatMessage('Sorry, I\'m having trouble connecting. Please check your internet connection and try again.', false);
+      }
+      
+      // Re-enable send button
+      chatbotSend.disabled = false;
+    }
+  </script>
+  
+  <!-- Voice Integration Module -->
+  <script src="voice-integration.js"></script>
+  <script>
+    // Initialize voice integration when the page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      // Initialize voice integration for the main input field
+      if (window.VoiceIntegration && window.VoiceIntegration.prototype.isSupported()) {
+        try {
+          // Add voice functionality to the ICAO input field
+          const voiceIntegration = VoiceIntegration.init('icaoInput');
+          console.log('Voice integration initialized successfully');
+          
+          // Optional: Update placeholder to show voice capability
+          const inputField = document.getElementById('icaoInput');
+          if (inputField) {
+            inputField.placeholder = 'Enter airport codes (e.g., KLAX, EGLL) or click 🎤 to speak "bangalore to delhi"';
+          }
+        } catch (error) {
+          console.error('Failed to initialize voice integration:', error);
+        }
+      } else {
+        console.log('Voice recognition not supported in this browser');
+      }
+    });
+  </script>
+</body>
+</html>

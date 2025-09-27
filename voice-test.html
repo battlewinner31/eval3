@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AeroLish Voice Integration Test</title>
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --text-primary: #e6edf3;
+            --text-secondary: #7d8590;
+            --border-primary: #30363d;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 40px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 32px;
+            border: 1px solid var(--border-primary);
+        }
+        
+        h1 {
+            color: #238636;
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        
+        .test-section {
+            margin: 24px 0;
+            padding: 20px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            border: 1px solid var(--border-primary);
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-primary);
+            border-radius: 8px;
+            font-size: 14px;
+            margin: 12px 0;
+            box-sizing: border-box;
+        }
+        
+        .result {
+            margin-top: 16px;
+            padding: 12px;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            font-family: monospace;
+        }
+        
+        .examples {
+            margin-top: 20px;
+        }
+        
+        .example {
+            margin: 8px 0;
+            padding: 8px;
+            background: rgba(35, 134, 54, 0.1);
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 AeroLish Voice Integration Test</h1>
+        
+        <div class="test-section">
+            <h3>Voice-to-ICAO Conversion Test</h3>
+            <p>Click the microphone button and say airport names like "bangalore to delhi"</p>
+            <input type="text" id="testInput" placeholder="Results will appear here when you speak">
+            
+            <div id="testResult" class="result" style="display: none;">
+                <strong>Result:</strong> <span id="resultText"></span>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Example Voice Commands to Try</h3>
+            <div class="examples">
+                <div class="example">"bangalore to delhi" → VOBL,VIDP</div>
+                <div class="example">"mumbai to dubai" → VABB,OMDB</div>
+                <div class="example">"london to new york" → EGLL,KJFK</div>
+                <div class="example">"chennai to singapore" → VOMM,WSSS</div>
+                <div class="example">"from paris to tokyo" → LFPG,RJTT</div>
+                <div class="example">"hyderabad and goa" → VOHS,VOGO</div>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Browser Compatibility</h3>
+            <div id="compatibility"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Test Log</h3>
+            <div id="testLog" style="font-family: monospace; font-size: 12px; color: var(--text-secondary);"></div>
+        </div>
+    </div>
+
+    <script src="voice-integration.js"></script>
+    <script>
+        let testVoice;
+        let logContainer;
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const color = {
+                'info': 'var(--text-secondary)',
+                'success': '#22c55e',
+                'error': '#ef4444'
+            }[type] || 'var(--text-secondary)';
+            
+            logContainer.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            logContainer.scrollTop = logContainer.scrollHeight;
+            console.log(`[Voice Test] ${message}`);
+        }
+        
+        function checkCompatibility() {
+            const compatEl = document.getElementById('compatibility');
+            const isSupported = ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+            
+            if (isSupported) {
+                compatEl.innerHTML = '✅ <strong>Voice recognition is supported</strong> in this browser';
+                compatEl.style.color = '#22c55e';
+                log('Voice recognition is supported', 'success');
+            } else {
+                compatEl.innerHTML = '❌ <strong>Voice recognition is not supported</strong> in this browser. Please use Chrome, Edge, or Safari.';
+                compatEl.style.color = '#ef4444';
+                log('Voice recognition is not supported', 'error');
+            }
+            
+            // Browser info
+            const userAgent = navigator.userAgent;
+            let browser = 'Unknown';
+            if (userAgent.includes('Chrome')) browser = 'Chrome';
+            else if (userAgent.includes('Firefox')) browser = 'Firefox';
+            else if (userAgent.includes('Safari')) browser = 'Safari';
+            else if (userAgent.includes('Edge')) browser = 'Edge';
+            
+            log(`Browser: ${browser}`, 'info');
+        }
+        
+        function initTest() {
+            logContainer = document.getElementById('testLog');
+            checkCompatibility();
+            
+            if (window.VoiceIntegration) {
+                try {
+                    // Initialize voice integration
+                    testVoice = VoiceIntegration.init('testInput');
+                    log('Voice integration initialized successfully', 'success');
+                    
+                    // Override the showStatus method to also update our test result
+                    const originalShowStatus = testVoice.showStatus.bind(testVoice);
+                    testVoice.showStatus = function(message, type = 'info') {
+                        originalShowStatus(message, type);
+                        
+                        // Also log to our test log
+                        log(`Status: ${message}`, type);
+                        
+                        // Show in result div
+                        const resultDiv = document.getElementById('testResult');
+                        const resultText = document.getElementById('resultText');
+                        resultText.textContent = message;
+                        resultDiv.style.display = 'block';
+                    };
+                    
+                    // Override the input value setter to log conversions
+                    const originalInput = testVoice.inputElement;
+                    const observer = new MutationObserver((mutations) => {
+                        mutations.forEach((mutation) => {
+                            if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
+                                const newValue = originalInput.value;
+                                if (newValue && newValue.includes(',')) {
+                                    log(`Converted to ICAO codes: ${newValue}`, 'success');
+                                }
+                            }
+                        });
+                    });
+                    
+                    originalInput.addEventListener('input', (e) => {
+                        const value = e.target.value;
+                        if (value && value.includes(',')) {
+                            log(`Input updated with ICAO codes: ${value}`, 'success');
+                        }
+                    });
+                    
+                } catch (error) {
+                    log(`Failed to initialize voice integration: ${error.message}`, 'error');
+                }
+            } else {
+                log('VoiceIntegration class not found', 'error');
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initTest);
+    </script>
+</body>
+</html>
